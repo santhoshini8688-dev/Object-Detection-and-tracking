@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisionFlow | Real-Time Object Detection & Tracking</title>
+    <!-- Google Fonts: Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script href="https://cdn.jsdelivr.net/npm/chart.js" src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-logo">
+                    <i class="fa-solid fa-crosshairs logo-icon"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>VisionFlow</h1>
+                    <span>Detection & Tracking</span>
+                </div>
+            </div>
+
+            <div class="sidebar-menu">
+                <!-- Card: Input Source -->
+                <div class="menu-card">
+                    <div class="menu-card-header">
+                        <i class="fa-solid fa-video card-icon"></i>
+                        <h3>Input Source</h3>
+                    </div>
+                    <div class="menu-card-body">
+                        <div class="form-group">
+                            <label for="sourceSelect">Select Source</label>
+                            <select id="sourceSelect" class="form-control">
+                                <option value="sample">Sample Video (Traffic)</option>
+                                <option value="webcam">Webcam (Live)</option>
+                                <option value="upload">Upload Video File</option>
+                            </select>
+                        </div>
+                        <div id="uploadContainer" class="form-group hidden">
+                            <label for="videoUpload" class="file-upload-label">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> Choose Video File
+                            </label>
+                            <input type="file" id="videoUpload" accept="video/*" class="file-input">
+                            <span id="fileName" class="file-name-text">No file chosen</span>
+                            <button id="uploadBtn" class="btn btn-secondary mt-2">
+                                <i class="fa-solid fa-upload"></i> Upload & Play
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card: Model Settings -->
+                <div class="menu-card">
+                    <div class="menu-card-header">
+                        <i class="fa-solid fa-sliders card-icon"></i>
+                        <h3>Model Settings</h3>
+                    </div>
+                    <div class="menu-card-body">
+                        <div class="form-group">
+                            <label for="modelSelect">YOLO Model</label>
+                            <select id="modelSelect" class="form-control">
+                                <option value="yolov8n.pt">YOLOv8 Nano (Fastest)</option>
+                                <option value="yolov8s.pt">YOLOv8 Small (Balanced)</option>
+                                <option value="yolov8m.pt">YOLOv8 Medium (Accurate)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="trackerSelect">Tracker Algorithm</label>
+                            <select id="trackerSelect" class="form-control">
+                                <option value="sort">Custom SORT Tracker</option>
+                                <option value="bytetrack">ByteTrack (YOLO)</option>
+                                <option value="botsort">BoT-SORT (YOLO)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <div class="slider-header">
+                                <label for="confThreshold">Confidence Thr.</label>
+                                <span id="confVal">0.25</span>
+                            </div>
+                            <input type="range" id="confThreshold" min="0.1" max="0.9" step="0.05" value="0.25" class="slider">
+                        </div>
+                        <div class="form-group">
+                            <div class="slider-header">
+                                <label for="iouThreshold">IoU Threshold</label>
+                                <span id="iouVal">0.45</span>
+                            </div>
+                            <input type="range" id="iouThreshold" min="0.1" max="0.9" step="0.05" value="0.45" class="slider">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card: Target Classes -->
+                <div class="menu-card">
+                    <div class="menu-card-header">
+                        <i class="fa-solid fa-tags card-icon"></i>
+                        <h3>Filter Classes</h3>
+                    </div>
+                    <div class="menu-card-body max-h-40">
+                        <div class="checkbox-group" id="classFilters">
+                            <label class="checkbox-container">
+                                <input type="checkbox" id="selectAllClasses" checked>
+                                <span class="checkmark"></span>
+                                <strong>Select All</strong>
+                            </label>
+                            <hr class="menu-divider">
+                            <label class="checkbox-container">
+                                <input type="checkbox" class="class-filter" value="0" checked>
+                                <span class="checkmark"></span>
+                                Person
+                            </label>
+                            <label class="checkbox-container">
+                                <input type="checkbox" class="class-filter" value="2" checked>
+                                <span class="checkmark"></span>
+                                Car
+                            </label>
+                            <label class="checkbox-container">
+                                <input type="checkbox" class="class-filter" value="1" checked>
+                                <span class="checkmark"></span>
+                                Bicycle
+                            </label>
+                            <label class="checkbox-container">
+                                <input type="checkbox" class="class-filter" value="3" checked>
+                                <span class="checkmark"></span>
+                                Motorcycle
+                            </label>
+                            <label class="checkbox-container">
+                                <input type="checkbox" class="class-filter" value="5" checked>
+                                <span class="checkmark"></span>
+                                Bus
+                            </label>
+                            <label class="checkbox-container">
+                                <input type="checkbox" class="class-filter" value="7" checked>
+                                <span class="checkmark"></span>
+                                Truck
+                            </label>
+                            <label class="checkbox-container">
+                                <input type="checkbox" class="class-filter" value="15" checked>
+                                <span class="checkmark"></span>
+                                Cat
+                            </label>
+                            <label class="checkbox-container">
+                                <input type="checkbox" class="class-filter" value="16" checked>
+                                <span class="checkmark"></span>
+                                Dog
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <p>System Status: <span id="statusIndicator" class="status-badge status-offline"><i class="fa-solid fa-circle"></i> Offline</span></p>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header Banner -->
+            <header class="content-header">
+                <div class="header-title">
+                    <h2>Live Tracking Dashboard</h2>
+                    <p>Real-time computer vision object detection and spatial tracking analytics.</p>
+                </div>
+                <div class="header-controls">
+                    <button id="toggleStreamBtn" class="btn btn-primary">
+                        <i class="fa-solid fa-pause"></i> Pause Stream
+                    </button>
+                </div>
+            </header>
+
+            <!-- Metrics Strip -->
+            <section class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-icon bg-soft-blue">
+                        <i class="fa-solid fa-arrow-trend-up"></i>
+                    </div>
+                    <div class="metric-info">
+                        <span class="metric-label">Active Targets</span>
+                        <h2 id="metricActiveTracks">0</h2>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon bg-soft-indigo">
+                        <i class="fa-solid fa-calculator"></i>
+                    </div>
+                    <div class="metric-info">
+                        <span class="metric-label">Total Detections</span>
+                        <h2 id="metricTotalDetections">0</h2>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon bg-soft-emerald">
+                        <i class="fa-solid fa-gauge-high"></i>
+                    </div>
+                    <div class="metric-info">
+                        <span class="metric-label">Processing FPS</span>
+                        <h2 id="metricFPS">0.0</h2>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon bg-soft-amber">
+                        <i class="fa-solid fa-microchip"></i>
+                    </div>
+                    <div class="metric-info">
+                        <span class="metric-label">Latency (Inference)</span>
+                        <h2 id="metricLatency">0 ms</h2>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Workspace: Video & Analytics -->
+            <section class="workspace-grid">
+                <!-- Video viewport -->
+                <div class="panel video-panel">
+                    <div class="panel-header">
+                        <h3><i class="fa-solid fa-display"></i> Camera Viewport</h3>
+                        <div class="panel-actions">
+                            <span class="stream-badge"><i class="fa-solid fa-circle pulse-red"></i> LIVE</span>
+                        </div>
+                    </div>
+                    <div class="panel-body video-container">
+                        <div id="videoPlaceholder" class="video-placeholder hidden">
+                            <i class="fa-solid fa-video-slash"></i>
+                            <p>Stream Paused or Loading...</p>
+                        </div>
+                        <img id="videoFeed" src="/video_feed" alt="Video Stream feed" class="video-stream">
+                    </div>
+                </div>
+
+                <!-- Charts and distribution -->
+                <div class="panel analytics-panel">
+                    <div class="panel-header">
+                        <h3><i class="fa-solid fa-chart-line"></i> Detection Timeline</h3>
+                    </div>
+                    <div class="panel-body chart-container-wrapper">
+                        <canvas id="timelineChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <section class="workspace-grid mt-4">
+                <!-- Class Distribution Chart -->
+                <div class="panel half-panel">
+                    <div class="panel-header">
+                        <h3><i class="fa-solid fa-chart-simple"></i> Class Breakdown</h3>
+                    </div>
+                    <div class="panel-body chart-container-wrapper">
+                        <canvas id="distributionChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Event Log Panel -->
+                <div class="panel half-panel">
+                    <div class="panel-header">
+                        <h3><i class="fa-solid fa-list-check"></i> Tracker Activity Log</h3>
+                        <button id="clearLogsBtn" class="btn-text">Clear</button>
+                    </div>
+                    <div class="panel-body log-container" id="logContainer">
+                        <div class="log-entry system-entry">
+                            <span class="log-time">System</span>
+                            <span class="log-msg">Initialize VisionFlow Dashboard. Connect to backend...</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    <!-- Custom JavaScript -->
+    <script src="/static/js/main.js"></script>
+</body>
+</html>
